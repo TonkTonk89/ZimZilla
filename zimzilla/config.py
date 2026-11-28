@@ -268,7 +268,7 @@ class Config:
     #: is broken; the transport also falls back automatically when the server
     #: says streaming is unsupported.
     openai_stream: bool = True
-    workdir: Path = field(default_factory=Path.cwd)
+    workdir: Path | None = field(default_factory=Path.cwd)
     unsafe: bool = False
     #: Extra headers sent on every request to this endpoint, in addition to the
     #: standard ones. DeepAI Code needs ``api-key`` and ``X-DeepAI-Code-*``
@@ -443,6 +443,11 @@ class Config:
             # one is only consulted when it does not, so a launch flag or an
             # export always beats the file without deleting it.
             reasoning_effort=(os.environ.get("ZIMZILLA_EFFORT") or None),
+            # Base directory for all engagement directories. Each engagement
+            # lives in its own folder named after the domain, e.g.
+            # /Volumes/Scratch/work/engagements/<domain>/. When unset, the
+            # working directory defaults to cwd as before.
+            workdir=Path(os.environ["ZIMZILLA_WORKDIR"]) if os.environ.get("ZIMZILLA_WORKDIR") else None,
         )
         for key, value in overrides.items():
             if value is not None:
@@ -454,7 +459,7 @@ class Config:
             # Junk from an env var or a flag is "no preference", not a value
             # that reaches the request body.
             cfg.reasoning_effort = effort_mod.normalise(cfg.reasoning_effort)
-        cfg.workdir = Path(cfg.workdir).expanduser().resolve()
+        cfg.workdir = Path(cfg.workdir or Path.cwd()).expanduser().resolve()
         return cfg
 
     def redacted_endpoint(self) -> str:
